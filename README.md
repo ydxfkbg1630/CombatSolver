@@ -1,4 +1,6 @@
-# 战斗路线求解器 / Combat Solver
+# 战斗路线求解器 · 尖塔领航兼容版
+
+这是 [Torch1230/CombatSolver](https://github.com/Torch1230/CombatSolver) 的兼容分支，由尖塔全程领航维护，用于配套领航并支持 AutoAnthony 动态卡牌。原项目代码与许可说明见根目录 `LICENSE` 和 `THIRD_PARTY_NOTICES.md`。
 
 Combat Solver 是一个面向《杀戮尖塔 2》单人模式的战斗路线求解器。进入战斗后，它会在后台模拟当前手牌、牌堆、敌人行动、药水、遗物、选牌和跨回合状态，并在预算范围内给出推荐路线、预计战损与关键行动。
 

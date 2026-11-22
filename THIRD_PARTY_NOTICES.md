@@ -2,6 +2,10 @@
 
 Last updated: 2026-09-16
 
+## CombatSolver
+
+This distribution is maintained by `ydxfkbg1630` as a compatibility fork of [Torch1230/CombatSolver](https://github.com/Torch1230/CombatSolver). Original CombatSolver code and contributions remain credited to their authors and are distributed under the MIT License; see the root `LICENSE` file.
+
 ## Random Foreseer
 
 Combat Solver 的内置战斗模拟核心使用并改造了 Random Foreseer 的部分实现，现已获得原作者的许可。
