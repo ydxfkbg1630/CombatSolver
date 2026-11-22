@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using CombatSolver.Engine.Common;
+using CombatSolver.Engine.InCombat.Mirrors.Cards.OnPlay;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -86,6 +87,7 @@ internal static class PredictionModPatchAudit
 
     internal static AdaptedOnPlaySnapshot? CaptureCardOnPlay(IEnumerable<CardModel> cards)
     {
+        CardOnPlayMirrors.RegisterAutoAnthonyAdapters();
         bool adapted = AdaptedCardOnPlayMirrors.Seal();
         Dictionary<Type, AdaptedCardOnPlayMirrors.Registration?>? selections = adapted ? [] : null;
         HashSet<Type> checkedTypes = [];

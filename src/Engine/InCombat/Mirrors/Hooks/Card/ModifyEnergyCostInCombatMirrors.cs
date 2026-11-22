@@ -59,6 +59,14 @@ internal static class ModifyEnergyCostInCombatMirrors
         return modifiedCost;
     }
 
+    internal static void Register(Type type,
+        Func<CardModel, ModifyEnergyCostInCombatMirrorContext, decimal> handler)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(handler);
+        Registry.Register(type, (model, context) => handler((CardModel)model, context));
+    }
+
     private static Registry CreateLateRegistry()
     {
         var registry = new Registry(ModifyEnergyCostInCombatLate);

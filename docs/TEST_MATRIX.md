@@ -1,5 +1,9 @@
 # CombatSolver 测试入口
 
+## 0.51.10 AutoAnthony 兼容
+
+`AutoAnthonyOperationChecks`（6 项）验证 RuntimeSpec 结构读取、顺序、数值槽和版本边界；`AutoAnthonyDeathTriggerChecks`（9 项）验证触发登记、Fork 映射、兄弟分支隔离、回合有效期和敌我/致命条件。`AdaptedOnPlayChecks` 验证第三方出牌镜像登记与补丁覆盖，目标框架为 .NET 9，以匹配游戏当前 Harmony 程序集。隔离原生愚者战斗完成 4 次动作并获胜；死亡触发行为由分支状态合同覆盖。
+
 ## 0.51.9 愚者能力牌路线优化
 
 能力牌登记、万事无忧的触发合同及愚者整场对照见[历史卷 32](archive/testing/volume-32.md)。

@@ -628,6 +628,8 @@ internal static class CorePowerSupport
             {
                 if (dead.CombatId is uint combatId)
                     processedDeaths.Add(combatId);
+                if (!AutoAnthonyCardMirrors.TriggerAfterEnemyDeath(simulator, combat, dead))
+                    return false;
                 if (!DeathPowerSupport.Trigger(simulator, combat, dead))
                     return false;
                 IReadOnlyList<Creature> playerCreatures = combat.PlayerCreatures;

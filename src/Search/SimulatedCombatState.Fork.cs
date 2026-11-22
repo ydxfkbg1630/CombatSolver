@@ -133,6 +133,11 @@ internal sealed partial class SimulatedCombatState
             }
         }
         fork._returnToHandNextTurn = ForkCardSet(_returnToHandNextTurn, context);
+        if (_autoAnthonyDeathTriggers is not null)
+        {
+            fork._autoAnthonyDeathTriggers = _autoAnthonyDeathTriggers.Fork(
+                card => ForkCard(card, context));
+        }
         fork._swordSageReplayBonuses = ForkCardDictionary(_swordSageReplayBonuses, context);
         fork._dampenOriginalUpgrades = ForkDampenCards(context);
         fork._lastAttackThisTurn = ForkHistoryCourseCards(_lastAttackThisTurn, context);

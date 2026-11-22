@@ -6,7 +6,7 @@ namespace MegaCrit.Sts2.Core.Models
     internal abstract class CardModel : AbstractModel
     {
         public int Value;
-        protected virtual void OnPlay(GameActions.Multiplayer.PlayerChoiceContext context, Entities.Cards.CardPlay play) { }
+        protected virtual void OnPlay(MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext context, MegaCrit.Sts2.Core.Entities.Cards.CardPlay play) { }
         public void Play() => OnPlay(new(), new());
     }
 }
@@ -59,9 +59,11 @@ namespace CombatSolver.Engine.Common
         internal readonly struct TraceScope : IDisposable { public void Dispose() { } }
     }
 }
+namespace AutoAnthony { internal abstract class ChaosCardModel : MegaCrit.Sts2.Core.Models.CardModel { protected override void OnPlay(MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext context, MegaCrit.Sts2.Core.Entities.Cards.CardPlay play) { } } }
 namespace CombatSolver.Engine.InCombat.Simulation { internal sealed class CombatPredictionSimulator; }
 namespace CombatSolver.Engine.InCombat.Mirrors.Cards.OnPlay
 {
+    internal static class CardOnPlayMirrors { internal static void RegisterAutoAnthonyAdapters() { } }
     internal sealed class CardOnPlayMirrorContext : Common.Mirrors.IMethodMirrorContext<MegaCrit.Sts2.Core.Models.CardModel>
     {
         public required Simulation.CombatPredictionSimulator Simulator { get; init; }

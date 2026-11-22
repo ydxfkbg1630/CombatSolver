@@ -100,6 +100,30 @@ internal sealed class MethodMirrorRegistry<TBase, TContext>(MirrorMethodSpec met
             (receiver, context) => handler((TModel)receiver, context)));
     }
 
+    /// <summary>Registers an exact runtime type discovered from a loaded extension assembly.</summary>
+    public void Register(Type type, Action<TBase, TContext> handler)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(handler);
+        ValidateOverride(type);
+        if (!typeof(TBase).IsAssignableFrom(type))
+            throw new ArgumentException($"{type.FullName} is not a {typeof(TBase).FullName}.", nameof(type));
+        lock (_lookupResolutionGate)
+        {
+            _registrations.Add(type, new LookupResult(
+                MirrorDispatchKind.Handled,
+                (receiver, context) => handler(receiver, context)));
+            _lookupCache.TryRemove(type, out _);
+            Dictionary<Type, LookupResult> current = _resolvedSnapshot;
+            if (current.ContainsKey(type))
+            {
+                Dictionary<Type, LookupResult> next = new(current);
+                next.Remove(type);
+                Volatile.Write(ref _resolvedSnapshot, next);
+            }
+        }
+    }
+
     public void RegisterIgnored<TModel>()
         where TModel : TBase
     {
@@ -396,6 +420,30 @@ internal sealed class MethodMirrorRegistry<TBase, TContext, TResult>(MirrorMetho
         _registrations.Add(type, new LookupResult(
             MirrorDispatchKind.Handled,
             (receiver, context) => handler((TModel)receiver, context)));
+    }
+
+    /// <summary>Registers a result-producing mirror for an exact runtime type discovered from an extension assembly.</summary>
+    public void Register(Type type, Func<TBase, TContext, TResult> handler)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(handler);
+        if (!typeof(TBase).IsAssignableFrom(type))
+            throw new ArgumentException($"{type.FullName} is not a {typeof(TBase).FullName}.", nameof(type));
+        ValidateOverride(type);
+        lock (_lookupResolutionGate)
+        {
+            _registrations.Add(type, new LookupResult(
+                MirrorDispatchKind.Handled,
+                (receiver, context) => handler(receiver, context)));
+            _lookupCache.TryRemove(type, out _);
+            Dictionary<Type, LookupResult> current = _resolvedSnapshot;
+            if (current.ContainsKey(type))
+            {
+                Dictionary<Type, LookupResult> next = new(current);
+                next.Remove(type);
+                Volatile.Write(ref _resolvedSnapshot, next);
+            }
+        }
     }
 
     public MethodMirrorRegistryDescriptor DescribeMirrorSupport()

@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Threading;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
@@ -21,6 +22,8 @@ internal static partial class CardOnPlayMirrors
         [typeof(PlayerChoiceContext), typeof(CardPlay)]);
 
     private static readonly Registry Registry = CreateRegistry();
+    private static readonly object AutoAnthonyRegistrationGate = new();
+    private static int _autoAnthonyRegistered;
 
     public static bool AllowInference
     {
@@ -31,6 +34,23 @@ internal static partial class CardOnPlayMirrors
     public static bool CanMirror(CardModel card)
     {
         return Registry.HasRegisteredHandler(card);
+    }
+
+    internal static void RegisterAutoAnthonyAdapters()
+    {
+        if (Volatile.Read(ref _autoAnthonyRegistered) != 0)
+            return;
+        lock (AutoAnthonyRegistrationGate)
+        {
+            if (_autoAnthonyRegistered != 0)
+                return;
+            Assembly? assembly = AppDomain.CurrentDomain.GetAssemblies()
+                .FirstOrDefault(candidate => candidate.GetType("AutoAnthony.ChaosCardModel", false) != null);
+            if (assembly == null)
+                return;
+            AutoAnthonyCardMirrors.RegisterAll(Registry, assembly);
+            Volatile.Write(ref _autoAnthonyRegistered, 1);
+        }
     }
 
     public static bool IsOnPlayInvocation(PredictionInvocation invocation)

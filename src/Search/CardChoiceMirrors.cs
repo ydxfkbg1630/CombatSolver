@@ -24,7 +24,7 @@ namespace CombatSolver;
 internal static class CardChoiceMirrors
 {
     private readonly record struct Entry(
-        Func<CombatPredictionSimulator, PredictedCard, CardChoiceSpec> Spec,
+        Func<CombatPredictionSimulator, PredictedCard, CardChoiceSpec?> Spec,
         Func<CombatPredictionSimulator, SimulatedCombatState, PredictedCard, PlanCardChoice, bool> Apply);
 
     private static readonly Dictionary<Type, Entry> Registry = [];
@@ -59,15 +59,27 @@ internal static class CardChoiceMirrors
                     apply(simulator, combat, playedCard, (TCard)playedCard.Preview, choice)));
     }
 
+    internal static void Register(
+        Type cardType,
+        Func<CombatPredictionSimulator, PredictedCard, CardChoiceSpec?> spec,
+        Func<CombatPredictionSimulator, SimulatedCombatState, PredictedCard, PlanCardChoice, bool> apply)
+    {
+        ArgumentNullException.ThrowIfNull(cardType);
+        ArgumentNullException.ThrowIfNull(spec);
+        ArgumentNullException.ThrowIfNull(apply);
+        Registry.Add(cardType, new Entry(spec, apply));
+    }
+
     public static bool TryGetSpec(
         CombatPredictionSimulator simulator,
         PredictedCard playedCard,
         out CardChoiceSpec spec)
     {
         if (Registry.Count > 0
-            && Registry.TryGetValue(playedCard.Preview.GetType(), out Entry entry))
+            && Registry.TryGetValue(playedCard.Preview.GetType(), out Entry entry)
+            && entry.Spec(simulator, playedCard) is { } registered)
         {
-            spec = entry.Spec(simulator, playedCard);
+            spec = registered;
             return true;
         }
         spec = null!;

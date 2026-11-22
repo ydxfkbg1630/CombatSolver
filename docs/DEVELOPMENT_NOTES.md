@@ -25,3 +25,7 @@
 0.51.8 的治疗补丁启动修复见[历史卷 31](archive/development/volume-31.md)，玩家说明见[0.51.8 更新日志](releases/0.51.8-RELEASE_NOTES.md)。
 
 0.51.9 的愚者能力牌路线优化见[历史卷 32](archive/development/volume-32.md)，玩家说明见[0.51.9 更新日志](releases/0.51.9-RELEASE_NOTES.md)。
+
+## 0.51.10 AutoAnthony 兼容
+
+适配 AutoAnthony 0.3.165 的动态生成牌：读取实例级 RuntimeSpec，覆盖出牌效果、选牌、箭矢与费用修正；为 `UntilNonMinionDies` 维护可分支、可跨回合消费的预测触发状态。新增结构化规格读取合同及死亡触发分支状态合同；原生愚者战斗完成 4 次自动部署动作并获胜，死亡触发语义通过分支状态合同验证。

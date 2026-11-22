@@ -70,6 +70,15 @@ internal static class ArrowMirrors
         });
     }
 
+    internal static void RegisterAutoAnthony(
+        Type cardType,
+        Action<CardModel, ArrowMirrorContext> afterShot,
+        Action<CardModel, ArrowMirrorContext> afterDislodged)
+    {
+        Shot.Register(cardType, (model, context) => afterShot((CardModel)model, context));
+        Dislodged.Register(cardType, (model, context) => afterDislodged((CardModel)model, context));
+    }
+
     public static void AfterShot(ArrowMirrorContext context) => Invoke(Shot, context);
     public static void AfterImpaled(ArrowMirrorContext context) => Invoke(Impaled, context);
     public static void AfterDislodged(ArrowMirrorContext context) => Invoke(Dislodged, context);

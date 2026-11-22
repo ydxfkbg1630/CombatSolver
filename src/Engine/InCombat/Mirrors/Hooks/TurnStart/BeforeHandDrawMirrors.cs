@@ -25,6 +25,16 @@ internal static class BeforeHandDrawMirrors
             Registry.Register(handler);
         }
     }
+    internal static void Register(Type type, Action<AbstractModel, BeforeHandDrawMirrorContext> handler)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(handler);
+        lock (Gate)
+        {
+            if (_sealed) throw new InvalidOperationException("Register BeforeHandDraw mirrors before root capture.");
+            Registry.Register(type, handler);
+        }
+    }
     internal static void Invoke(AbstractModel model, BeforeHandDrawMirrorContext context)
     {
         Seal();

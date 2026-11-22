@@ -2,12 +2,15 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using CombatSolver;
 using CombatSolver.Engine.Common;
+using CombatSolver.Engine.Common.Mirrors;
 using CombatSolver.Engine.InCombat.Simulation;
+using CombatSolver.Engine.InCombat.Mirrors.Cards.OnPlay;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Modding;
+using AutoAnthony;
 
 int checks = 0;
 void Check(bool condition, string message)
@@ -41,6 +44,24 @@ MethodInfo prefix = Method(typeof(TestPatches), nameof(TestPatches.Replace));
 MethodInfo post = Method(typeof(TestPatches), nameof(TestPatches.Post));
 MethodInfo before = Method(typeof(TestPatches), nameof(TestPatches.Before));
 MethodInfo after = Method(typeof(TestPatches), nameof(TestPatches.After));
+var runtimeRegistry = new MethodMirrorRegistry<CardModel, CardOnPlayMirrorContext>(
+    new(typeof(CardModel), "OnPlay", BindingFlags.Instance | BindingFlags.NonPublic,
+        [typeof(PlayerChoiceContext), typeof(CardPlay)]));
+int runtimeRegistrations = 0;
+runtimeRegistry.Register(typeof(AutoAnthonyTestCard), (card, _) =>
+{
+    runtimeRegistrations++;
+    card.Value = 97;
+});
+var runtimeCard = new AutoAnthonyTestCard();
+var runtimeResult = runtimeRegistry.Invoke(runtimeCard, new CardOnPlayMirrorContext
+{
+    Simulator = new CombatPredictionSimulator(),
+    Card = new PredictedCard(runtimeCard),
+    CardPlay = new CardPlay()
+});
+Check(runtimeRegistrations == 1 && runtimeCard.Value == 97 && runtimeResult.Kind == MirrorDispatchKind.Handled,
+    "Exact runtime-discovered AutoAnthony card registration dispatches the typed simulator mirror.");
 const string owner = "combat-solver-neutral-onplay-check";
 AdaptedOnPlayPatch Declaration(HarmonyPatchType kind, MethodInfo method, int priority = Priority.Normal)
     => new(kind, method, owner, priority, [], []);
@@ -56,10 +77,13 @@ MethodInfo asyncTarget = AdaptedCardOnPlayMirrors.ResolveOnPlay(typeof(AsyncCard
 AdaptedCardOnPlayMirrors.Register<AsyncCard>("async-contract", asyncTarget,
     [Declaration(HarmonyPatchType.Prefix, prefix)], (card, _) => card.Value++);
 MethodInfo generatedTarget = AdaptedCardOnPlayMirrors.ResolveOnPlay(typeof(GeneratedCard))!;
+MethodInfo autoAnthonyTargetRegistration = AdaptedCardOnPlayMirrors.ResolveOnPlay(typeof(AutoAnthonyTestCard))!;
 MethodInfo extra = Method(typeof(TestPatches), nameof(TestPatches.Extra));
 AdaptedCardOnPlayMirrors.Register<GeneratedCard>("generated-contract", generatedTarget,
     [Declaration(HarmonyPatchType.Prefix, extra)], (card, _) => card.Value = 71);
-Check(AdaptedCardOnPlayMirrors.DescribeRegisteredCompositions().Count == 4
+AdaptedCardOnPlayMirrors.Register<AutoAnthonyTestCard>("auto-anthony-contract", autoAnthonyTargetRegistration,
+    [Declaration(HarmonyPatchType.Prefix, extra)], (card, _) => card.Value = 89);
+Check(AdaptedCardOnPlayMirrors.DescribeRegisteredCompositions().Count == 5
     && AdaptedCardOnPlayMirrors.DescribeRegisteredCompositions()[0].Mirror.Registrations.Count == 1,
     "Conditional registrations do not expose standard descriptors.");
 Reject<ArgumentException>(() => AdaptedCardOnPlayMirrors.Register<TestCard>("conflict", target, composition, (_, _) => { }), "Conflicting registration accepted.");
@@ -79,6 +103,8 @@ try
     harmony.Patch(target, prefix: new HarmonyMethod(prefix), postfix: new HarmonyMethod(post));
     harmony.Patch(target2, prefix: new HarmonyMethod(before), postfix: new HarmonyMethod(after));
     harmony.Patch(generatedTarget, prefix: new HarmonyMethod(extra));
+    var autoAnthonyTarget = autoAnthonyTargetRegistration;
+    harmony.Patch(autoAnthonyTarget, prefix: new HarmonyMethod(extra));
     AdaptedOnPlaySnapshot snapshot = PredictionModPatchAudit.CaptureCardOnPlay(cards)!;
     Check(snapshot.Stamp != originalStamp, "Patch installation did not invalidate old configuration.");
     Check(snapshot.Stamp == AdaptedCardOnPlayMirrors.CaptureLiveStamp(), "Stable configuration stamp drifted.");
@@ -87,6 +113,9 @@ try
     Check(snapshot.TryInvoke(new(), new(predicted), new(), out var dispatch), "Exact replacement not selected.");
     Check(snapshot.TryInvoke(new(), new(predicted2), new(), out _), "Exact composition not selected.");
     GeneratedCard generated = new();
+    var generatedCard = new AutoAnthonyTestCard();
+    Check(snapshot.TryInvoke(new(), new(generatedCard), new(), out _) && generatedCard.Value == 89,
+        "AutoAnthony-generated card used its exact simulator mirror.");
     Check(snapshot.TryInvoke(new(), new(generated), new(), out _) && generated.Value == 71,
         "Registered generated card was not selected at root capture.");
     Check(predicted.Value == live.Value && live.Value == 43, "Replacement native/predicted effects differ.");
@@ -106,6 +135,7 @@ try
     harmony.Patch(target, prefix: new HarmonyMethod(extra));
     Reject<PredictionUnsupportedException>(() => PredictionModPatchAudit.CaptureCardOnPlay(cards), "Additional same-owner patch accepted.");
     Check(AdaptedCardOnPlayMirrors.CaptureLiveStamp() != snapshot.Stamp, "Additional patch left old stamp valid.");
+    harmony.Unpatch(autoAnthonyTarget, extra);
     harmony.Unpatch(target, extra);
     harmony.Unpatch(target, prefix);
     harmony.Patch(target, prefix: new HarmonyMethod(prefix) { priority = Priority.First });
@@ -187,6 +217,11 @@ internal class GeneratedCard : CardModel
 {
     [MethodImpl(MethodImplOptions.NoInlining)]
     protected override void OnPlay(PlayerChoiceContext context, CardPlay play) => Value++;
+}
+internal class AutoAnthonyTestCard : AutoAnthony.ChaosCardModel
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    protected override void OnPlay(PlayerChoiceContext context, CardPlay play) { }
 }
 internal class OtherCard : CardModel
 {
