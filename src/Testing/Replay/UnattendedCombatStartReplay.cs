@@ -2,7 +2,9 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Runs;
+#if !SPIRE_EMBEDDED
 using STS2RitsuLib.Patching.Models;
+#endif
 
 namespace CombatSolver;
 

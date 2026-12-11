@@ -13,8 +13,9 @@ using MegaCrit.Sts2.Core.Models.Enchantments;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes;
-using STS2RitsuLib;
+#if !SPIRE_EMBEDDED
 using STS2RitsuLib.Patching.Models;
+#endif
 
 namespace CombatSolver;
 
@@ -1201,7 +1202,7 @@ internal static class PlayerTurnSetupCoordinator
             out IEnumerable<AbstractModel> modifiers);
         Entry.Logger.Info(
             $"[CombatSolver/Debug] TURN_SETUP_POWERS turn={player.PlayerCombatState?.TurnNumber ?? 0} " +
-            $"stage={stage} max_hand={RitsuLibFramework.GetMaxHandSize(player)} " +
+            $"stage={stage} max_hand={SolverGameIntegration.GetMaxHandSize(player)} " +
             $"hand_draw={handDraw:0.##} " +
             $"hand_draw_modifiers={string.Join(',', modifiers.Select(model => model.Id.Entry))} " +
             $"powers={string.Join(',', player.Creature.Powers.Select(power =>

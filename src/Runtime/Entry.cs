@@ -7,17 +7,29 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Runs;
+#if !SPIRE_EMBEDDED
 using STS2RitsuLib;
 using STS2RitsuLib.Interop;
 using STS2RitsuLib.Patching.Core;
+#endif
 using Godot;
 
 namespace CombatSolver;
 
+#if !SPIRE_EMBEDDED
 [ModInitializer(nameof(Initialize))]
+#endif
 public static class Entry
 {
+#if SPIRE_EMBEDDED
+    public const string ModId = "SpireAutopilot.CombatSolver";
+    private static readonly object InitializationLock = new();
+    private static bool _initializationAttempted;
+    private static bool _initialized;
+    public static string? EmbeddedInitializationError { get; private set; }
+#else
     public const string ModId = "CombatSolverSpireCompat";
+#endif
 
     public static CombatSolverLog Logger { get; private set; } = null!;
     public static bool Enabled { get; private set; } = true;
@@ -57,19 +69,67 @@ public static class Entry
                 "1",
                 StringComparison.Ordinal));
 
-    public static void Initialize()
+#if SPIRE_EMBEDDED
+    public static bool InitializeEmbedded()
+    {
+        lock (InitializationLock)
+        {
+            if (_initializationAttempted)
+                return _initialized;
+            _initializationAttempted = true;
+
+            try
+            {
+                Mod? standaloneSolver = ModManager.Mods.FirstOrDefault(static mod =>
+                    (mod.state is ModLoadState.None or ModLoadState.Loaded) &&
+                    IsStandaloneSolverId(mod.manifest?.id));
+                if (standaloneSolver is not null)
+                {
+                    EmbeddedInitializationError = $"Disable standalone combat solver '{standaloneSolver.manifest!.id}' and restart the game.";
+                    Enabled = false;
+                    GD.PushWarning($"[{ModId}] {EmbeddedInitializationError}");
+                    return false;
+                }
+
+                InitializeCore();
+                _initialized = Enabled;
+                return _initialized;
+            }
+            catch (Exception ex)
+            {
+                Enabled = false;
+                EmbeddedInitializationError = ex.GetBaseException().Message;
+                GD.PushError($"[{ModId}] Initialization failed: {ex}");
+                return false;
+            }
+        }
+    }
+
+    private static bool IsStandaloneSolverId(string? id) =>
+        string.Equals(id, "CombatSolver", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(id, "CombatSolverSpireCompat", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(id, "CombatSolverLegacy", StringComparison.OrdinalIgnoreCase);
+#else
+    public static void Initialize() => InitializeCore();
+#endif
+
+    private static void InitializeCore()
     {
         Logger = new CombatSolverLog(Path.Combine(OS.GetUserDataDir(), "logs", "CombatSolver"));
         SolverSettings.Load();
         SolverUiTokens.ConfigureTheme(SolverSettings.Current.OverlayTheme);
         SolverController.ApplyPersistentSettings(SolverSettings.Capture());
+
+#if SPIRE_EMBEDDED
+        var patcher = new EmbeddedPatchRegistry();
+#else
         ModTypeDiscoveryHub.RegisterModAssembly(ModId, Assembly.GetExecutingAssembly());
         RitsuLibFramework.SubscribeLifecycle<CombatStartingEvent>(evt => { RunStatistics.Battle(evt.CombatState); SolverController.BeginCombat(evt.CombatState); });
         RitsuLibFramework.SubscribeLifecycle<CombatEndedEvent>(_ => SolverController.Reset("combat_ended"));
+        var patcher = RitsuLibFramework.CreatePatcher(ModId, "combat-solver", "战斗路线求解器");
         CombatManager.Instance.CombatWon += SolverController.ConfirmWorldlineVictory;
         CombatManager.Instance.TurnStarted += OnTurnStarted;
-
-        var patcher = RitsuLibFramework.CreatePatcher(ModId, "combat-solver", "战斗路线求解器");
+#endif
         patcher.RegisterPatch<PlayerTurnSetupPatch>();
         patcher.RegisterPatch<PlayerTurnAutoPrePlayPatch>();
         patcher.RegisterPatch<PlayerTurnSetupSceneExitPatch>();
@@ -95,7 +155,15 @@ public static class Entry
             patcher.RegisterPatch<UnattendedHeadlessFtuePatch>();
             patcher.RegisterPatch<UnattendedCombatStartReplayPatch>();
         }
+#if SPIRE_EMBEDDED
+        patcher.RegisterPatch<EmbeddedCombatStartPatch>();
+        patcher.RegisterPatch<EmbeddedCombatEndPatch>();
+        patcher.Apply();
+        CombatManager.Instance.CombatWon += SolverController.ConfirmWorldlineVictory;
+        CombatManager.Instance.TurnStarted += OnTurnStarted;
+#else
         RitsuLibFramework.ApplyRequiredPatcher(patcher, DisableMod);
+#endif
 
         if (Enabled)
         {
@@ -197,8 +265,10 @@ public static class Entry
         SolverController.RequestSearch(host, state, SearchReason.AutoTurnStart);
     }
 
+#if !SPIRE_EMBEDDED
     private static void DisableMod()
     {
         Enabled = false;
     }
+#endif
 }

@@ -1,6 +1,8 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+#if !SPIRE_EMBEDDED
 using STS2RitsuLib.Patching.Models;
+#endif
 
 namespace CombatSolver;
 

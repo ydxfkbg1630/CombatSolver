@@ -12,7 +12,6 @@ using MegaCrit.Sts2.Core.Models.PotionPools;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Timeline;
-using STS2RitsuLib;
 
 namespace CombatSolver;
 
@@ -178,7 +177,7 @@ internal static class InCombatRustKernelEligibility
                 "Partial epoch unlock state routes to HotKernel.");
         }
 
-        int maxHandSize = RitsuLibFramework.GetMaxHandSize(player);
+        int maxHandSize = SolverGameIntegration.GetMaxHandSize(player);
         if (maxHandSize != CardPile.MaxCardsInHand)
         {
             return RustKernelEligibilityResult.Ineligible(

@@ -19,7 +19,9 @@ using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
+#if !SPIRE_EMBEDDED
 using STS2RitsuLib.Patching.Models;
+#endif
 using CombatSolver.HotKernel;
 using CombatSolver.HotSearch;
 

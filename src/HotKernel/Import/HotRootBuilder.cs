@@ -28,7 +28,6 @@ using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Unlocks;
 using MegaCrit.Sts2.Core.ValueProps;
-using STS2RitsuLib;
 
 namespace CombatSolver.HotKernel;
 
@@ -182,7 +181,7 @@ internal static partial class HotRootBuilder
         hot.PlayerPhase = (byte)pcs.Phase;
         hot.TerminalOutcome = HotCombatOutcome.Ongoing;
 
-        int maxHandSize = RitsuLibFramework.GetMaxHandSize(player);
+        int maxHandSize = SolverGameIntegration.GetMaxHandSize(player);
         hot.MaxHandSize = (byte)Math.Clamp(maxHandSize, 0, byte.MaxValue);
 
         int baseMaxEnergy = player.MaxEnergy;

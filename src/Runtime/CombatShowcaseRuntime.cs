@@ -17,6 +17,9 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using CombatSolver.Api;
+#if !SPIRE_EMBEDDED
+using STS2RitsuLib.Patching.Models;
+#endif
 
 namespace CombatSolver;
 
@@ -276,11 +279,11 @@ internal static class CombatShowcaseRuntime
         string RoutePath);
 }
 
-internal sealed class CombatShowcaseSaveIsolationPatch : STS2RitsuLib.Patching.Models.IPatchMethod
+internal sealed class CombatShowcaseSaveIsolationPatch : IPatchMethod
 {
     public static string PatchId => "combat_solver_showcase_save_isolation";
     public static string Description => "录像临时跑局不递增正式存档的重载计数";
-    public static STS2RitsuLib.Patching.Models.ModPatchTarget[] GetTargets()
+    public static ModPatchTarget[] GetTargets()
         => [new(typeof(SaveManager), nameof(SaveManager.IncrementNumReloads),
             [typeof(SerializableRun), typeof(MegaCrit.Sts2.Core.Multiplayer.Game.NetGameType), typeof(bool)])];
 
@@ -294,11 +297,11 @@ internal sealed class CombatShowcaseSaveIsolationPatch : STS2RitsuLib.Patching.M
     }
 }
 
-internal sealed class CombatShowcaseCleanupPatch : STS2RitsuLib.Patching.Models.IPatchMethod
+internal sealed class CombatShowcaseCleanupPatch : IPatchMethod
 {
     public static string PatchId => "combat_solver_showcase_cleanup";
     public static string Description => "录像临时跑局清理终端返回入口";
-    public static STS2RitsuLib.Patching.Models.ModPatchTarget[] GetTargets()
+    public static ModPatchTarget[] GetTargets()
         => [new(typeof(RunManager), nameof(RunManager.CleanUp), [typeof(bool)])];
 
     public static void Postfix()

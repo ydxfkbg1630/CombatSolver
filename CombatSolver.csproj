@@ -19,7 +19,7 @@
     <AssemblyName>CombatSolverSpireCompat</AssemblyName>
     <Version>1.0.10-spire.1</Version>
     <EnablePerformanceRecording Condition="'$(EnablePerformanceRecording)' == ''">false</EnablePerformanceRecording>
-    <DefineConstants Condition="'$(EnablePerformanceRecording)' == 'true'">$(DefineConstants);ENABLE_PERFORMANCE_RECORDING</DefineConstants>
+    <DefineConstants Condition="'$(EnablePerformanceRecording)' == 'true' and '$(SpireWorkshopBuild)' != 'true' and '$(SpireEmbeddedBuild)' != 'true'">$(DefineConstants);ENABLE_PERFORMANCE_RECORDING</DefineConstants>
     <DefineConstants Condition="'$(VerifyHistoryCounters)' == 'true'">$(DefineConstants);VERIFY_HISTORY_COUNTERS</DefineConstants>
     <SteamRoot Condition="'$(SteamRoot)' == '' and '$(OS)' == 'Windows_NT' and Exists('D:/Steam')">D:/Steam</SteamRoot>
     <SteamRoot Condition="'$(SteamRoot)' == '' and '$(OS)' == 'Windows_NT'">$(MSBuildProgramFiles32)/Steam</SteamRoot>
@@ -37,14 +37,20 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);rust/**</DefaultItemExcludes>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(SpireWorkshopBuild)' == 'true'">
+  <PropertyGroup Condition="'$(SpireEmbeddedBuild)' == 'true'">
+    <AssemblyName>SpireAutopilot.CombatSolver</AssemblyName>
+    <DefineConstants>$(DefineConstants);SPIRE_EMBEDDED</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(SpireWorkshopBuild)' == 'true' or '$(SpireEmbeddedBuild)' == 'true'">
     <DefineConstants>$(DefineConstants);SPIRE_WORKSHOP</DefineConstants>
     <StageRustCombatKernelEnabled>false</StageRustCombatKernelEnabled>
     <!-- A leading semicolon is parsed as a comment in the compiler's generated editorconfig. -->
     <GodotDisabledSourceGenerators>GodotPluginsInitializer</GodotDisabledSourceGenerators>
   </PropertyGroup>
 
-  <Import Project="$(RitsuLibReferencesProps)" Condition="Exists('$(RitsuLibReferencesProps)')" />
+  <Import Project="$(RitsuLibReferencesProps)"
+          Condition="'$(SpireEmbeddedBuild)' != 'true' and Exists('$(RitsuLibReferencesProps)')" />
 
   <ItemGroup>
     <Compile Remove="tools/**/*.cs" />
@@ -57,7 +63,7 @@
     <InternalsVisibleTo Include="OfflineSearchHarness" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(EnablePerformanceRecording)' != 'true'">
+  <ItemGroup Condition="'$(EnablePerformanceRecording)' != 'true' or '$(SpireWorkshopBuild)' == 'true' or '$(SpireEmbeddedBuild)' == 'true'">
     <Compile Remove="src/Diagnostics/**/*.cs" />
   </ItemGroup>
 
@@ -66,12 +72,12 @@
     <Reference Include="0Harmony" HintPath="$(Sts2DataDir)/0Harmony.dll" Private="false" />
     <Reference Include="GodotSharp" HintPath="$(Sts2DataDir)/GodotSharp.dll" Private="false" />
     <Reference Include="STS2-RitsuLib" HintPath="$(RitsuLibDir)/STS2-RitsuLib.dll" Private="false"
-               Condition="!Exists('$(RitsuLibReferencesProps)')" />
+               Condition="'$(SpireEmbeddedBuild)' != 'true' and !Exists('$(RitsuLibReferencesProps)')" />
   </ItemGroup>
 
   <Target Name="ValidateSts2GameInstall" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(Sts2DataDir)/sts2.dll')" Text="找不到 $(Sts2DataDir)/sts2.dll。请检查 SteamRoot 或 local.props。" />
-    <Error Condition="!Exists('$(RitsuLibReferencesProps)') and !Exists('$(RitsuLibDir)/STS2-RitsuLib.dll')"
+    <Error Condition="'$(SpireEmbeddedBuild)' != 'true' and !Exists('$(RitsuLibReferencesProps)') and !Exists('$(RitsuLibDir)/STS2-RitsuLib.dll')"
            Text="找不到当前游戏版本的 RitsuLib。请检查 SteamRoot、RitsuWorkshopRoot 或 local.props。" />
   </Target>
 
@@ -80,7 +86,8 @@
     <Error Condition="'$(PresenceCertificateSha256)' == ''" Text="发布构建缺少 PresenceCertificateSha256。" />
   </Target>
 
-  <Target Name="CopyMod" AfterTargets="Build" Condition="'$(CopyModOnBuild)' == 'true'">
+  <Target Name="CopyMod" AfterTargets="Build"
+          Condition="'$(CopyModOnBuild)' == 'true' and '$(SpireEmbeddedBuild)' != 'true'">
     <MakeDir Directories="$(ModOutputDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutputDir)" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)/CombatSolverSpireCompat.json" DestinationFolder="$(ModOutputDir)" />

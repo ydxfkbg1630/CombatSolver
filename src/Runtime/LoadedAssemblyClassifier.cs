@@ -144,6 +144,7 @@ internal static class LoadedAssemblyClassifier
         "sts2",
         "CombatSolver",
         "CombatSolverSpireCompat",
+        "SpireAutopilot.CombatSolver",
         "0Harmony",
         "HarmonySharedState",
         "Newtonsoft.Json",
