@@ -23,9 +23,15 @@ public static class PreCombatForecastApi
     private static readonly ConcurrentDictionary<string, Task<PreCombatForecastResult>> Active = new();
     private static readonly ConcurrentDictionary<string, PreCombatForecastResult> Completed = new();
 
+#if SPIRE_WORKSHOP
+    internal const string UnavailableReason = "The isolated pre-combat worker is available in the manual installation.";
+    public static bool IsAvailable => false;
+#else
+    internal const string UnavailableReason = "The isolated pre-combat worker is currently available on Windows only.";
     public static bool IsAvailable => OperatingSystem.IsWindows()
                                       && Entry.Enabled
                                       && !Entry.IsPreCombatWorker;
+#endif
 
     /// <summary>Returns an opaque token suitable for caller-side caching while the run remains unchanged.</summary>
     public static string CaptureLiveStateToken(RunState run) => PreCombatLiveStateSnapshot.CaptureToken(run);
@@ -67,7 +73,7 @@ public static class PreCombatForecastApi
         CancellationToken cancellationToken = default)
     {
         if (!IsAvailable)
-            throw new PlatformNotSupportedException("The isolated pre-combat worker is currently available on Windows only.");
+            throw new PlatformNotSupportedException(UnavailableReason);
         if (!NGame.IsMainThread())
             throw new InvalidOperationException("RestartWorkerAsync must be called on the game main thread.");
         ValidateWorkerIdleTimeoutOrThrow(idleTimeoutMilliseconds);
@@ -95,7 +101,7 @@ public static class PreCombatForecastApi
             return Task.FromResult(Failure(
                 PreCombatForecastStatus.Unsupported,
                 requestId,
-                "The isolated pre-combat worker is currently available on Windows only."));
+                UnavailableReason));
         }
         if (!NGame.IsMainThread())
         {
@@ -219,7 +225,7 @@ public static class PreCombatForecastApi
             return Task.FromResult(Failure(
                 PreCombatForecastStatus.Unsupported,
                 requestId,
-                "The isolated pre-combat worker is currently available on Windows only."));
+                UnavailableReason));
         }
         if (!NGame.IsMainThread())
         {
@@ -358,7 +364,7 @@ public static class PreCombatForecastApi
             return Task.FromResult(Failure(
                 PreCombatForecastStatus.Unsupported,
                 requestId,
-                "The isolated pre-combat worker is currently available on Windows only."));
+                UnavailableReason));
         }
 
         if (!NGame.IsMainThread())

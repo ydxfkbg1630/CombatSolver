@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
 using CombatSolver.Engine.Common;
@@ -273,35 +272,32 @@ internal static class HotImportSupport
         return key.ToString();
     }
 
-    private static MemberExpression ResolveMember(Type type, string name, UnaryExpression typed)
+    private static Func<MonsterModel, object?> ResolveMember(Type type, string name)
     {
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        return type.GetProperty(name, flags) is PropertyInfo prop
-            ? Expression.Property(typed, prop)
-            : type.GetField(name, flags) is FieldInfo field
-                ? Expression.Field(typed, field)
-                : throw new MissingMemberException(type.FullName, name);
+        if (type.GetProperty(name, flags) is PropertyInfo property)
+            return monster => property.GetValue(monster);
+        if (type.GetField(name, flags) is FieldInfo field)
+            return monster => field.GetValue(monster);
+        throw new MissingMemberException(type.FullName, name);
     }
 
     private static Func<MonsterModel, int> BuildIntAccessor(Type type, string name)
     {
-        ParameterExpression input = Expression.Parameter(typeof(MonsterModel), "monster");
-        MemberExpression member = ResolveMember(type, name, Expression.Convert(input, type));
-        Expression value = member.Type == typeof(int) ? member : Expression.Convert(member, typeof(int));
-        return Expression.Lambda<Func<MonsterModel, int>>(value, input).Compile();
+        var read = ResolveMember(type, name);
+        return monster => read(monster) switch
+        {
+            int value => value,
+            IConvertible value => value.ToInt32(System.Globalization.CultureInfo.InvariantCulture),
+            _ => throw new InvalidOperationException($"Expected an integer value for {type.FullName}.{name}."),
+        };
     }
 
     private static Func<MonsterModel, bool> BuildBoolAccessor(Type type, string name)
     {
-        ParameterExpression input = Expression.Parameter(typeof(MonsterModel), "monster");
-        MemberExpression member = ResolveMember(type, name, Expression.Convert(input, type));
-        return Expression.Lambda<Func<MonsterModel, bool>>(member, input).Compile();
+        var read = ResolveMember(type, name);
+        return monster => (bool)read(monster)!;
     }
 
-    private static Func<MonsterModel, object?> BuildObjectAccessor(Type type, string name)
-    {
-        ParameterExpression input = Expression.Parameter(typeof(MonsterModel), "monster");
-        MemberExpression member = ResolveMember(type, name, Expression.Convert(input, type));
-        return Expression.Lambda<Func<MonsterModel, object?>>(Expression.Convert(member, typeof(object)), input).Compile();
-    }
+    private static Func<MonsterModel, object?> BuildObjectAccessor(Type type, string name) => ResolveMember(type, name);
 }

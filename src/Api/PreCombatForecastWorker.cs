@@ -1,3 +1,4 @@
+#if !SPIRE_WORKSHOP
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -965,3 +966,4 @@ internal static partial class PreCombatForecastWorker
         public bool Held { get; init; }
     }
 }
+#endif

@@ -37,6 +37,13 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);rust/**</DefaultItemExcludes>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(SpireWorkshopBuild)' == 'true'">
+    <DefineConstants>$(DefineConstants);SPIRE_WORKSHOP</DefineConstants>
+    <StageRustCombatKernelEnabled>false</StageRustCombatKernelEnabled>
+    <!-- A leading semicolon is parsed as a comment in the compiler's generated editorconfig. -->
+    <GodotDisabledSourceGenerators>GodotPluginsInitializer</GodotDisabledSourceGenerators>
+  </PropertyGroup>
+
   <Import Project="$(RitsuLibReferencesProps)" Condition="Exists('$(RitsuLibReferencesProps)')" />
 
   <ItemGroup>

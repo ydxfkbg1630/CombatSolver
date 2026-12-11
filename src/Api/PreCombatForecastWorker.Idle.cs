@@ -1,3 +1,4 @@
+#if !SPIRE_WORKSHOP
 namespace CombatSolver.Api;
 
 internal static partial class PreCombatForecastWorker
@@ -84,3 +85,4 @@ internal static partial class PreCombatForecastWorker
         finally { cancellation.Dispose(); }
     }
 }
+#endif

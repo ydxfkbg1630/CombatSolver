@@ -1,5 +1,9 @@
 # 战斗路线求解器 / Combat Solver
 
+`compat-v0.115` 分支提供尖塔全程领航使用的 v0.115.0 兼容版。工坊构建使用局内 C# 求解器和游戏窗口提示。GitHub 手动安装包另含可选的 Rust 加速、战前预测和 Windows 系统提醒。
+
+工坊构建命令为 `dotnet build CombatSolver.csproj -c Release -p:SpireWorkshopBuild=true -p:CopyModOnBuild=false`。如需指定 Steam 目录，可传入 `-p:SteamRoot=<Steam目录>`。将生成的 `CombatSolverSpireCompat.dll` 与仓库中的同名 JSON 清单、许可和署名文件一起上传。
+
 Combat Solver 是面向《杀戮尖塔 2》单人模式（标准 / 恐惧 / 极速）的战斗路线求解器。进入战斗后，它在主线程捕获稳定局面，在后台独立模拟手牌、牌堆、敌人意图、药水、遗物与跨回合效果，并给出推荐路线与预计整场战损。你可以仅参考建议、执行当前回合，或连续全自动接管；搜索绝不修改游戏 RNG 或后台操作真实战斗。
 
 - **发布与更新**：[GitHub Release](https://github.com/Torch1230/CombatSolver/releases/latest) · [版本更新日志](docs/releases/README.md)

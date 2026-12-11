@@ -1,11 +1,35 @@
+#if !SPIRE_WORKSHOP
 using System.Runtime.InteropServices;
 using System.Text.Json;
+#endif
 using MegaCrit.Sts2.Core.Debug;
 
 namespace CombatSolver;
 
 internal static class InCombatRustKernelBridge
 {
+    internal static Func<RustKernelRequestDto, Action<RustKernelProgressDto>?, CancellationToken, Task<RustKernelResponseDto>>?
+        RunInCombatHookForTesting { get; set; }
+
+#if SPIRE_WORKSHOP
+    private const string WorkshopBackendMessage = "The Steam Workshop edition uses the C# combat kernel.";
+
+    internal static bool IsCorrupt => false;
+
+    public static bool HasInstalledBackendArtifact() => RunInCombatHookForTesting is not null;
+
+    public static RustKernelAvailability EnsureActivated(out string? error)
+    {
+        if (RunInCombatHookForTesting is not null)
+        {
+            error = null;
+            return RustKernelAvailability.Ready;
+        }
+
+        error = WorkshopBackendMessage;
+        return RustKernelAvailability.Absent;
+    }
+#else
     private const string KernelFolderName = "rust-kernel";
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -80,9 +104,6 @@ internal static class InCombatRustKernelBridge
     private static volatile KernelAvailabilitySnapshot _snapshot = KernelAvailabilitySnapshot.Initial;
 
     internal static string? ModDirectoryOverrideForTesting { get; set; }
-
-    internal static Func<RustKernelRequestDto, Action<RustKernelProgressDto>?, CancellationToken, Task<RustKernelResponseDto>>?
-        RunInCombatHookForTesting { get; set; }
 
     internal static bool IsCorrupt => _snapshot.IsCorrupt;
 
@@ -229,6 +250,8 @@ internal static class InCombatRustKernelBridge
         }
     }
 
+#endif
+
     internal static string? TryReadLiveGameVersion()
     {
         try
@@ -257,6 +280,9 @@ internal static class InCombatRustKernelBridge
             return hooked;
         }
 
+#if SPIRE_WORKSHOP
+        throw new PlatformNotSupportedException(WorkshopBackendMessage);
+#else
         RustKernelAvailability state = EnsureActivated(out string? error);
         if (state != RustKernelAvailability.Ready || _snapshot.Activated is not { } activated)
             throw new InvalidOperationException(error ?? $"Rust combat kernel is not ready ({state}).");
@@ -349,8 +375,10 @@ internal static class InCombatRustKernelBridge
         }
 
         return RustKernelWireValidator.DeserializeAndValidateResponse(responseBytes);
+#endif
     }
 
+#if !SPIRE_WORKSHOP
     private static bool TryGetFastAvailability(
         out RustKernelAvailability availability,
         out string? error)
@@ -391,4 +419,5 @@ internal static class InCombatRustKernelBridge
         string? modDir = Path.GetDirectoryName(location);
         return string.IsNullOrWhiteSpace(modDir) ? null : Path.Combine(modDir, KernelFolderName);
     }
+#endif
 }

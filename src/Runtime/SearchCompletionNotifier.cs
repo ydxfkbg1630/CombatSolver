@@ -1,4 +1,6 @@
+#if !SPIRE_WORKSHOP
 using System.Runtime.InteropServices;
+#endif
 using Godot;
 
 namespace CombatSolver;
@@ -13,6 +15,9 @@ internal enum SearchCompletionNotificationKind
 
 internal static class SearchCompletionNotifier
 {
+    private static int _requestCountForTesting;
+
+#if !SPIRE_WORKSHOP
     private const uint NotifyIconAdd = 0x00000000;
     private const uint NotifyIconModify = 0x00000001;
     private const uint NotifyIconDelete = 0x00000002;
@@ -29,18 +34,26 @@ internal static class SearchCompletionNotifier
     private static System.Threading.Timer? _cleanupTimer;
     private static IntPtr _ownerWindow;
     private static bool _iconVisible;
-    private static int _requestCountForTesting;
     private static int _nativeNotificationCountForTesting;
+#endif
 
     internal static int RequestCountForTesting => Volatile.Read(ref _requestCountForTesting);
+#if SPIRE_WORKSHOP
+    internal static int NativeNotificationCountForTesting => 0;
+#else
     internal static int NativeNotificationCountForTesting
         => Volatile.Read(ref _nativeNotificationCountForTesting);
+#endif
 
     public static void Notify(SearchCompletionNotificationKind kind)
     {
         if (Entry.IsLiveAutoPilotMode)
             return;
         Interlocked.Increment(ref _requestCountForTesting);
+#if SPIRE_WORKSHOP
+        if (string.Equals(DisplayServer.GetName(), "headless", StringComparison.OrdinalIgnoreCase))
+            return;
+#endif
         SolverSettingsData settings = SolverSettings.Current;
         if (!ShouldNotify(
                 settings.SearchCompletionNotificationsEnabled,
@@ -49,6 +62,11 @@ internal static class SearchCompletionNotifier
         {
             return;
         }
+
+#if SPIRE_WORKSHOP
+        DisplayServer.WindowRequestAttention();
+        Entry.Logger.Info($"[CombatSolver/Test] SEARCH_COMPLETION_NOTIFICATION kind={kind} attention=requested");
+#else
         if (!OperatingSystem.IsWindows())
             return;
         if (string.Equals(DisplayServer.GetName(), "headless", StringComparison.OrdinalIgnoreCase))
@@ -64,6 +82,7 @@ internal static class SearchCompletionNotifier
         Interlocked.Increment(ref _nativeNotificationCountForTesting);
         Entry.Logger.Info(
             $"[CombatSolver/Test] SEARCH_COMPLETION_NOTIFICATION kind={kind} native=shown");
+#endif
     }
 
     internal static bool ShouldNotifyForTesting(
@@ -81,6 +100,9 @@ internal static class SearchCompletionNotifier
 
     private static bool IsGameForeground()
     {
+#if SPIRE_WORKSHOP
+        return DisplayServer.WindowIsFocused();
+#else
         if (!OperatingSystem.IsWindows())
             return false;
         IntPtr foreground = GetForegroundWindow();
@@ -88,8 +110,10 @@ internal static class SearchCompletionNotifier
             return false;
         _ = GetWindowThreadProcessId(foreground, out uint processId);
         return processId == (uint)System.Environment.ProcessId;
+#endif
     }
 
+#if !SPIRE_WORKSHOP
     private static string Message(SearchCompletionNotificationKind kind)
         => kind switch
         {
@@ -216,4 +240,5 @@ internal static class SearchCompletionNotifier
 
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+#endif
 }
