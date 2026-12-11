@@ -220,6 +220,8 @@ internal static class HotContinuationStamp
             .Append(state.Fool.MelodyFinished[1]).Append(',')
             .Append(state.Fool.MelodyFinished[2]).Append('/')
             .Append(state.Fool.MelodyCardsFinished);
+        if (rules.RulesSnapshot.UsesMelodyCompletionSets)
+            text.Append('/').Append(state.Fool.MelodyResets);
 
         // 15. ShowOff (;showOff=)
         text.Append(";showOff=");
@@ -277,7 +279,12 @@ internal static class HotContinuationStamp
                     text.Append("Yah:").Append((p.Flags & HotPowerFlags.BoolAux) != 0 ? 1 : 0).Append('/');
                     break;
                 case HotPowerSpecialKind.Lullaby:
-                    text.Append("Lullaby:").Append((p.Flags & HotPowerFlags.BoolAux) != 0 ? 1 : 0).Append('/');
+                    text.Append("Lullaby:");
+                    if (rules.RulesSnapshot.UsesMelodyCompletionSets)
+                        text.Append((uint)p.Aux0).Append(':').Append((uint)p.Aux1);
+                    else
+                        text.Append((p.Flags & HotPowerFlags.BoolAux) != 0 ? 1 : 0);
+                    text.Append('/');
                     break;
             }
         }

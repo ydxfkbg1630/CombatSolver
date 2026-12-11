@@ -17,6 +17,9 @@ internal sealed record HotCombatRulesSnapshot(
     string? DominionId,
     bool HasMurderousModifier = false)
 {
+    public bool YahTriggersOnEveryDislodge { get; init; }
+    public bool UsesMelodyCompletionSets { get; init; }
+
     public bool IsDread => GameMode == GameMode.Dread;
     public bool IsBlitz => GameMode == GameMode.Blitz;
 
@@ -43,7 +46,11 @@ internal sealed record HotCombatRulesSnapshot(
             if (ascensions.HasLevel(level))
                 mask |= 1UL << (int)level;
         }
-        return new HotCombatRulesSnapshot(run.GameMode, run.AscensionLevel, mask, dominionId, hasMurderousModifier);
+        return new HotCombatRulesSnapshot(run.GameMode, run.AscensionLevel, mask, dominionId, hasMurderousModifier)
+        {
+            YahTriggersOnEveryDislodge = FoolLiveRuleCompatibility.YahTriggersOnEveryDislodge,
+            UsesMelodyCompletionSets = FoolLiveRuleCompatibility.UsesMelodyCompletionSets,
+        };
     }
 
     public bool Allows(CardModel card)
@@ -55,5 +62,9 @@ internal sealed record HotCombatRulesSnapshot(
             .Append(AscensionLevel).Append(',').Append(Ascensions).Append(',').Append(DominionId);
         if (HasMurderousModifier)
             text.Append(",murderous");
+        if (YahTriggersOnEveryDislodge)
+            text.Append(",yah_each_dislodge");
+        if (UsesMelodyCompletionSets)
+            text.Append(",melody_completions");
     }
 }

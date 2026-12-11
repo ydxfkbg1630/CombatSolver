@@ -1373,12 +1373,18 @@ internal static partial class HotRootBuilder
                 break;
 
             case YahPower yah:
-                if (yah.GetInternalData<YahPower.Data>().triggeredThisTurn)
+                if (FoolLiveRuleCompatibility.ReadYahTriggeredThisTurn(yah))
                     pFlags |= HotPowerFlags.BoolAux;
                 break;
 
             case LullabyPower lullaby:
-                if (lullaby._proccdThisTurn)
+                if (FoolLiveRuleCompatibility.UsesMelodyCompletionSets)
+                {
+                    ulong completions = EncodeMelodyCompletions(FoolLiveRuleCompatibility.ReadLullabyCompletions(lullaby));
+                    aux0 = unchecked((int)completions);
+                    aux1 = unchecked((int)(completions >> 32));
+                }
+                else if (FoolLiveRuleCompatibility.ReadLegacyLullabyTrigger(lullaby))
                     pFlags |= HotPowerFlags.BoolAux;
                 break;
 
@@ -2072,6 +2078,13 @@ internal static partial class HotRootBuilder
         foreach (CombatHistoryEntry entry in history.Entries)
         {
             bool thisTurn = entry.HappenedThisTurn(combatState);
+            if (thisTurn && FoolLiveRuleCompatibility.IsMelodyReset(entry) && ReferenceEquals(entry.Actor, player.Creature))
+            {
+                Array.Clear(melodyStarted);
+                hot.Fool.MelodyResets = checked((ushort)(hot.Fool.MelodyResets + 1));
+                continue;
+            }
+
             switch (entry)
             {
                 case CardDrawnEntry drawn when ReferenceEquals(drawn.Actor.Player, player):
@@ -2230,10 +2243,31 @@ internal static partial class HotRootBuilder
         hot.Fool.MelodyCardsFinished = (byte)Math.Clamp(melodyCardsFinished, 0, byte.MaxValue);
     }
 
+    private static ulong EncodeMelodyCompletions(IReadOnlySet<int> completed)
+    {
+        ulong mask = 0;
+        foreach (int completion in completed)
+            mask |= HotFoolTarot.EncodeMelodyCompletion(completion);
+        return mask;
+    }
+
+    private static HotRelicState CaptureLiveBatonState(ConductorsBaton baton)
+    {
+        if (!FoolLiveRuleCompatibility.UsesMelodyCompletionSets)
+            return new HotRelicState { Current = FoolLiveRuleCompatibility.ReadLegacyBatonTrigger(baton) ? 1 : 0 };
+
+        ulong completions = EncodeMelodyCompletions(FoolLiveRuleCompatibility.ReadBatonCompletions(baton));
+        return new HotRelicState
+        {
+            Current = unchecked((int)completions),
+            PreviousOrAux = unchecked((int)(completions >> 32)),
+        };
+    }
+
     private static HotRelicState CaptureLiveRelicState(RelicModel relic, HotRelicSpecialKind kind)
         => relic switch
         {
-            ConductorsBaton baton => new HotRelicState { Current = baton._triggeredThisTurn ? 1 : 0 },
+            ConductorsBaton baton => CaptureLiveBatonState(baton),
             MegaCrit.Sts2.Core.Models.Relics.Wuppy wuppy => new HotRelicState { Current = wuppy.CurrentHp, PreviousOrAux = wuppy.MaxHp },
             Byrdpip byrd => new HotRelicState { Current = byrd.SwoopsPlayed },
             ArtOfWar art => new HotRelicState

@@ -1145,10 +1145,21 @@ internal static class HotRelics
                 break;
 
             case HotRelicId.ConductorsBaton:
-                if (hasState && s.RelicStates[stateSlot].Current == 0 && HotFoolTarot.CountMelodies(in s) >= 3)
+                if (hasState && !HotCombatEngine.IsOverOrEnding(in s))
                 {
-                    s.RelicStates[stateSlot].Current = 1;
-                    HotCombatEngine.ApplyPowerById(ref s, ref cold, rules, scratch, 0, 0, HotPowerId.ConductorsBatonPower, 1);
+                    ref HotRelicState baton = ref s.RelicStates[stateSlot];
+                    bool triggers;
+                    if (rules.RulesSnapshot.UsesMelodyCompletionSets)
+                        triggers = HotFoolTarot.TryClaimMelodyCompletion(args.MelodyCompletion, ref baton.Current, ref baton.PreviousOrAux);
+                    else
+                    {
+                        triggers = baton.Current == 0 && HotFoolTarot.CountMelodies(in s) == 3;
+                        if (triggers)
+                            baton.Current = 1;
+                    }
+
+                    if (triggers)
+                        HotCombatEngine.ApplyPowerById(ref s, ref cold, rules, scratch, 0, 0, HotPowerId.ConductorsBatonPower, 1);
                 }
                 break;
 
@@ -2093,10 +2104,14 @@ internal static class HotRelics
 
         switch (relicId)
         {
+            case HotRelicId.ConductorsBaton:
+                if (hasState)
+                    s.RelicStates[stateSlot] = default;
+                break;
+
             // Per-turn resets
             case HotRelicId.BeatingRemnant:
             case HotRelicId.BrilliantScarf:
-            case HotRelicId.ConductorsBaton:
             case HotRelicId.DemonTongue:
             case HotRelicId.Kunai:
             case HotRelicId.MiniRegent:

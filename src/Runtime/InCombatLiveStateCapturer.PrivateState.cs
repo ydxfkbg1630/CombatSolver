@@ -495,7 +495,10 @@ internal static partial class InCombatLiveStateCapturer
                 fields["CentennialPuzzle._triggeredThisCombat"] = BoolVal(cp.UsedThisCombat);
                 break;
             case ConductorsBaton baton:
-                fields["ConductorsBaton._triggeredThisTurn"] = BoolVal(baton._triggeredThisTurn);
+                if (FoolLiveRuleCompatibility.UsesMelodyCompletionSets)
+                    fields["ConductorsBaton._triggeredCompletions"] = IntArrayVal(FoolLiveRuleCompatibility.ReadBatonCompletions(baton).Order().ToArray());
+                else
+                    fields["ConductorsBaton._triggeredThisTurn"] = BoolVal(FoolLiveRuleCompatibility.ReadLegacyBatonTrigger(baton));
                 break;
             case DemonTongue dt:
                 fields["DemonTongue._triggeredThisTurn"] = BoolVal(dt._triggeredThisTurn);
@@ -842,7 +845,10 @@ internal static partial class InCombatLiveStateCapturer
                     juggData.cardToClone is not null ? cardHandles[juggData.cardToClone] : null);
                 break;
             case LullabyPower lullaby:
-                fields["LullabyPower._proccdThisTurn"] = BoolVal(lullaby._proccdThisTurn);
+                if (FoolLiveRuleCompatibility.UsesMelodyCompletionSets)
+                    fields["LullabyPower._paidCompletions"] = IntArrayVal(FoolLiveRuleCompatibility.ReadLullabyCompletions(lullaby).Order().ToArray());
+                else
+                    fields["LullabyPower._proccdThisTurn"] = BoolVal(FoolLiveRuleCompatibility.ReadLegacyLullabyTrigger(lullaby));
                 break;
             case MonologuePower mono:
                 fields["MonologuePower._strengthApplied"] = DecimalVal(mono.DynamicVars["StrengthApplied"].BaseValue);
@@ -981,7 +987,8 @@ internal static partial class InCombatLiveStateCapturer
                 fields["WitheringPresencePower.<Target>k__BackingField"] = CreatureHandleVal(creatureHandles[wpTarget]);
                 break;
             case YahPower yah:
-                fields["YahPower._triggeredThisTurn"] = BoolVal(yah.GetInternalData<YahPower.Data>().triggeredThisTurn);
+                if (!FoolLiveRuleCompatibility.YahTriggersOnEveryDislodge)
+                    fields["YahPower._triggeredThisTurn"] = BoolVal(FoolLiveRuleCompatibility.ReadYahTriggeredThisTurn(yah));
                 break;
         }
         return fields;

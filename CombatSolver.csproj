@@ -16,7 +16,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>CombatSolver</RootNamespace>
-    <Version>1.0.9</Version>
+    <AssemblyName>CombatSolverSpireCompat</AssemblyName>
+    <Version>1.0.10-spire.1</Version>
     <EnablePerformanceRecording Condition="'$(EnablePerformanceRecording)' == ''">false</EnablePerformanceRecording>
     <DefineConstants Condition="'$(EnablePerformanceRecording)' == 'true'">$(DefineConstants);ENABLE_PERFORMANCE_RECORDING</DefineConstants>
     <DefineConstants Condition="'$(VerifyHistoryCounters)' == 'true'">$(DefineConstants);VERIFY_HISTORY_COUNTERS</DefineConstants>
@@ -30,7 +31,7 @@
     <RitsuLibDir Condition="'$(RitsuLibDir)' == ''">$(SteamRoot)/steamapps/workshop/content/2868840/3747602295/compat/0.114.0</RitsuLibDir>
     <RitsuLibReferenceTarget Condition="'$(RitsuLibReferenceTarget)' == ''">0.114.0</RitsuLibReferenceTarget>
     <RitsuLibReferencesProps>$(RitsuWorkshopRoot)/RitsuLib.References.props</RitsuLibReferencesProps>
-    <ModOutputDir>$(Sts2Dir)/mods/CombatSolver</ModOutputDir>
+    <ModOutputDir>$(Sts2Dir)/mods/CombatSolverSpireCompat</ModOutputDir>
     <CopyModOnBuild Condition="'$(CopyModOnBuild)' == ''">true</CopyModOnBuild>
     <NoWarn>$(NoWarn);CS0436</NoWarn>
     <DefaultItemExcludes>$(DefaultItemExcludes);rust/**</DefaultItemExcludes>
@@ -75,7 +76,7 @@
   <Target Name="CopyMod" AfterTargets="Build" Condition="'$(CopyModOnBuild)' == 'true'">
     <MakeDir Directories="$(ModOutputDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutputDir)" />
-    <Copy SourceFiles="$(MSBuildProjectDirectory)/CombatSolver.json" DestinationFolder="$(ModOutputDir)" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/CombatSolverSpireCompat.json" DestinationFolder="$(ModOutputDir)" />
   </Target>
 
   <Import Project="./tools/build/RustCombatKernel.targets" />

@@ -1565,16 +1565,22 @@ internal static partial class HotCombatEngine
             if (pid == HotPowerId.PanachePower)
                 flags |= HotPowerFlags.BoolAux;
 
-            // LullabyPower.AfterApplied (LullabyPower.cs:44-51): if Cho, Wah, and Ki were all already
-            // played this turn when Lullaby is applied, ProccdThisTurn starts true.
-            if (pid == HotPowerId.LullabyPower && ownerSlot == 0 && newAmount > 0 && HotFoolTarot.CountMelodies(in s) >= 3)
-                flags |= HotPowerFlags.BoolAux;
+            // Lullaby pays for future completions only when first applied.
+            ulong paidMelodyCompletions = 0;
+            if (pid == HotPowerId.LullabyPower && ownerSlot == 0 && newAmount > 0 && HotFoolTarot.CountMelodies(in s) == 3)
+            {
+                if (rules.RulesSnapshot.UsesMelodyCompletionSets)
+                    paidMelodyCompletions = HotFoolTarot.EncodeMelodyCompletion(s.Fool.MelodyResets);
+                else
+                    flags |= HotPowerFlags.BoolAux;
+            }
 
             // Note: InfernoPower and EnnuiPower start at CanonicalVar 0 (SelfDamage=0 / Cards=0) and
             // are incremented by Inferno/Ennui OnPlay in HotCombatEngine.Bytecode.cs:197-202.
             int initAux0 = pid switch
             {
                 HotPowerId.PanachePower => 5,
+                HotPowerId.LullabyPower => unchecked((int)paidMelodyCompletions),
                 HotPowerId.AutomationPower => 10,
                 HotPowerId.CacophonyPower => 3,
                 HotPowerId.CrimsonMantlePower => 1,
@@ -1597,7 +1603,7 @@ internal static partial class HotCombatEngine
                 Amount = newAmount,
                 AmountOnTurnStart = 0,
                 Aux0 = initAux0,
-                Aux1 = 0,
+                Aux1 = unchecked((int)(paidMelodyCompletions >> 32)),
             };
             s.ActiveHookMask |= (ulong)def.HookMask;
         }

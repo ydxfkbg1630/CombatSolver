@@ -35,6 +35,8 @@ internal ref struct HotHookArgs
     public int HandDrawCount;
     public int MaxEnergy;
     public int PlayIndex;
+    public int MelodyCompletion; // One-based so zero represents a play without a completed melody set.
+    public byte FirstMelodyMask;
     public bool IsAutoPlay;
     public byte OrbTypeId;
     public int OrbValue;

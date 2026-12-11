@@ -1920,11 +1920,11 @@ internal static class HotKernelChecks
         s.Fool.MelodyStarted[0] = 1;
         s.Fool.MelodyFinished[1] = 2;
         s.Fool.MelodyCardsFinished = 3;
+        s.Fool.MelodyResets = 2;
         if (dirtyPadding)
         {
             s.Fool.Arrows[10] = 0xFFFF;
             s.Fool.Pad0 = 0xAA;
-            s.Fool.Pad1 = 0xBBBB;
         }
 
         s.ActiveEnemyRoster[0] = 0;

@@ -143,6 +143,7 @@ internal static class LoadedAssemblyClassifier
         "WindowsBase",
         "sts2",
         "CombatSolver",
+        "CombatSolverSpireCompat",
         "0Harmony",
         "HarmonySharedState",
         "Newtonsoft.Json",

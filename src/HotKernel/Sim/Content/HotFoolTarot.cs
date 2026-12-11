@@ -1021,17 +1021,24 @@ internal static class HotFoolTarot
 
             case HotCustomCardId.SteadyCadence:
             {
-                if (HotCombatEngine.IsValidEnemyTarget(in s, targetEnemySlot))
+                bool losesMelodies = rules.RulesSnapshot.UsesMelodyCompletionSets;
+                if (!losesMelodies && HotCombatEngine.IsValidEnemyTarget(in s, targetEnemySlot))
                 {
                     int dmg = def.GetDamage(card.UpgradeLevel, card.Var0Delta);
                     ExecutePlayedCardSingleAttack(ref s, ref cold, rules, scratch, card.CardUid, cardDefId, targetEnemySlot, dmg, hits: 1);
                     if (scratch.NeedsChoice)
                         return PauseForChoice(in s, out result);
                 }
-                int drawCount = HotRegentNecro.GetVarInt(in card, def, "CalculationBase", 1)
+                int drawCount = HotRegentNecro.GetVarInt(in card, def, "CalculationBase", losesMelodies ? 0 : 1)
                     + HotRegentNecro.GetVarInt(in card, def, "CalculationExtra", 1) * CountMelodies(in s);
                 if (drawCount > 0)
                     HotCombatEngine.DrawCards(ref s, ref cold, rules, scratch, drawCount, fromHandDraw: false);
+                if (losesMelodies && !scratch.NeedsChoice)
+                {
+                    s.Fool.MelodyStarted = default;
+                    s.Fool.FirstPlayCardUid = default;
+                    s.Fool.MelodyResets = checked((ushort)(s.Fool.MelodyResets + 1));
+                }
                 return Complete(in s, scratch, out result);
             }
 
@@ -1717,16 +1724,24 @@ internal static class HotFoolTarot
                 if (hook == HotHookMask.BeforeSideTurnStart && args.Side == HotCombatSide.Player)
                 {
                     power.Flags &= ~HotPowerFlags.BoolAux;
+                    power.Aux0 = 0;
+                    power.Aux1 = 0;
                     return true;
                 }
-                if (hook == HotHookMask.AfterCardPlayed
-                    && args.ActorSlot == 0
-                    && (power.Flags & HotPowerFlags.BoolAux) == 0
-                    && CountMelodies(in s) >= 3)
+                if (hook == HotHookMask.AfterCardPlayed && args.ActorSlot == 0 && !HotCombatEngine.IsOverOrEnding(in s))
                 {
-                    power.Flags |= HotPowerFlags.BoolAux;
-                    HotCombatEngine.GainBlock(ref s, ref cold, rules, scratch, 0, amount, isCardBlock: false);
-                    return true;
+                    bool triggers;
+                    if (rules.RulesSnapshot.UsesMelodyCompletionSets)
+                        triggers = TryClaimMelodyCompletion(args.MelodyCompletion, ref power.Aux0, ref power.Aux1);
+                    else
+                    {
+                        triggers = (power.Flags & HotPowerFlags.BoolAux) == 0 && CountMelodies(in s) == 3;
+                        if (triggers)
+                            power.Flags |= HotPowerFlags.BoolAux;
+                    }
+
+                    if (triggers)
+                        HotCombatEngine.GainBlock(ref s, ref cold, rules, scratch, 0, amount, isCardBlock: false);
                 }
                 return true;
             }
@@ -2116,13 +2131,16 @@ internal static class HotFoolTarot
                             case HotPowerId.LostLutePower:
                             case HotPowerId.MotifPower:
                             {
-                                // 0.113.1 LostLutePower.cs:33-53 & MotifPower.cs:33-53:
-                                // count Wah/Cho/Ki tags on this card with CardPlaysStarted count == 1 this turn.
                                 int firstCount = 0;
-                                for (int m = 0; m < 3; m++)
+                                if (rules.RulesSnapshot.UsesMelodyCompletionSets)
+                                    firstCount = System.Numerics.BitOperations.PopCount((uint)args.FirstMelodyMask);
+                                else
                                 {
-                                    if ((mask & (1 << m)) != 0 && s.Fool.MelodyStarted[m] == 1)
-                                        firstCount++;
+                                    for (int m = 0; m < 3; m++)
+                                    {
+                                        if ((mask & (1 << m)) != 0 && s.Fool.MelodyStarted[m] == 1)
+                                            firstCount++;
+                                    }
                                 }
                                 if (firstCount > 0)
                                 {
@@ -2137,17 +2155,20 @@ internal static class HotFoolTarot
 
                             case HotPowerId.SongPathPower:
                             {
-                                // 0.113.1 SongPathPower.cs:27-31: Cho only, MelodyCmd.IsFirstPlayThisTurn (identity check).
-                                if ((mask & MelodyChoBit) != 0 && IsFirstMelodyPlayIdentity(in s, in args, melodyIdx: 1))
+                                if ((mask & MelodyChoBit) != 0 && IsFirstMelodyPlayIdentity(in s, in args, rules, melodyIdx: 1))
                                     HotCombatEngine.GainBlock(ref s, ref cold, rules, scratch, 0, amount, isCardBlock: false);
                                 break;
                             }
 
                             case HotPowerId.ViolentChordPower:
                             {
-                                // 0.113.1 ViolentChordPower.cs:23-27: Wah only, MelodyCmd.IsFirstPlayThisTurn (identity check).
-                                if ((mask & MelodyWahBit) != 0 && IsFirstMelodyPlayIdentity(in s, in args, melodyIdx: 0))
-                                    HotCombatEngine.DamageAllEnemies(ref s, ref cold, rules, scratch, 0, amount, isPoweredAttack: false);
+                                if ((mask & MelodyWahBit) != 0 && IsFirstMelodyPlayIdentity(in s, in args, rules, melodyIdx: 0))
+                                {
+                                    if (rules.RulesSnapshot.UsesMelodyCompletionSets)
+                                        HotCombatEngine.DamageRandomEnemy(ref s, ref cold, rules, scratch, 0, amount, isPoweredAttack: false);
+                                    else
+                                        HotCombatEngine.DamageAllEnemies(ref s, ref cold, rules, scratch, 0, amount, isPoweredAttack: false);
+                                }
                                 break;
                             }
                         }
@@ -2186,8 +2207,14 @@ internal static class HotFoolTarot
                     && amount > 0
                     && args.CardDefId < rules.Cards.Length
                     && (rules.Cards[args.CardDefId].MelodyTagMask & MelodyKiBit) != 0
-                    && IsFirstMelodyPlayIdentity(in s, in args, melodyIdx: 2))
+                    && IsFirstMelodyPlayIdentity(in s, in args, rules, melodyIdx: 2))
                 {
+                    if (rules.RulesSnapshot.UsesMelodyCompletionSets)
+                    {
+                        HotCombatEngine.ApplyPowerById(ref s, ref cold, rules, scratch, 0, 0, HotPowerId.AimPower, amount);
+                        return true;
+                    }
+
                     Span<int> upgradableIndices = stackalloc int[HotLimits.MaxCards];
                     int upgCount = 0;
                     for (int i = 0; i < s.HandCount; i++)
@@ -2504,9 +2531,35 @@ internal static class HotFoolTarot
     internal static bool PlayedMelody(in CombatHotState s, int melodyIdx)
         => (uint)melodyIdx < 3 && s.Fool.MelodyStarted[melodyIdx] > 0;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool IsFirstMelodyPlayIdentity(in CombatHotState s, in HotHookArgs args, int melodyIdx)
+    internal static ulong EncodeMelodyCompletion(int completion)
     {
+        if ((uint)completion >= 64)
+            throw new HotCapacityExceededException("Fool melody completions exceeded 64 in one turn.");
+        return 1UL << completion;
+    }
+
+    internal static bool TryClaimMelodyCompletion(int oneBasedCompletion, ref int low, ref int high)
+    {
+        if (oneBasedCompletion == 0)
+            return false;
+
+        ulong bit = EncodeMelodyCompletion(oneBasedCompletion - 1);
+        ulong claimed = (uint)low | ((ulong)(uint)high << 32);
+        if ((claimed & bit) != 0)
+            return false;
+
+        claimed |= bit;
+        low = unchecked((int)claimed);
+        high = unchecked((int)(claimed >> 32));
+        return true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsFirstMelodyPlayIdentity(in CombatHotState s, in HotHookArgs args, HotRules rules, int melodyIdx)
+    {
+        if (rules.RulesSnapshot.UsesMelodyCompletionSets)
+            return (args.FirstMelodyMask & (1 << melodyIdx)) != 0;
+
         if ((uint)melodyIdx >= 3 || s.Fool.MelodyStarted[melodyIdx] == 0)
             return false;
         ushort firstUid = s.Fool.FirstPlayCardUid[melodyIdx];
@@ -2909,14 +2962,17 @@ internal static class HotFoolTarot
         if (scratch.NeedsChoice)
             return;
 
-        // 3. YahPower triggers once per turn on arrow dislodge for Energy.
+        // 3. YahPower grants Energy on arrow dislodge. Older game builds latch the first trigger of the turn.
         ushort yahDefId = rules.GetPowerDefId(HotPowerId.YahPower);
         if (yahDefId != 0)
         {
             int yahIdx = HotCombatEngine.FindPowerIndex(in s, 0, yahDefId);
-            if (yahIdx >= 0 && s.Powers[yahIdx].Amount > 0 && (s.Powers[yahIdx].Flags & HotPowerFlags.BoolAux) == 0)
+            bool triggersEveryDislodge = rules.RulesSnapshot.YahTriggersOnEveryDislodge;
+            if (yahIdx >= 0 && s.Powers[yahIdx].Amount > 0
+                && (triggersEveryDislodge || (s.Powers[yahIdx].Flags & HotPowerFlags.BoolAux) == 0))
             {
-                s.Powers[yahIdx].Flags |= HotPowerFlags.BoolAux;
+                if (!triggersEveryDislodge)
+                    s.Powers[yahIdx].Flags |= HotPowerFlags.BoolAux;
                 HotCombatEngine.GainEnergy(ref s, rules, s.Powers[yahIdx].Amount);
             }
         }

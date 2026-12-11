@@ -110,8 +110,12 @@ internal sealed partial class RunStatistics : Node
         int nativeBattles = manager.State.MapPointHistory.SelectMany(points => points).Sum(point => point.Rooms.Count(room =>
             room.RoomType is MegaCrit.Sts2.Core.Rooms.RoomType.Monster or MegaCrit.Sts2.Core.Rooms.RoomType.Elite or MegaCrit.Sts2.Core.Rooms.RoomType.Boss));
         instance.Enqueue(new("resume", run, NativeHistoryDirectory: SaveManager.Instance.GetProfileScopedPath(Path.Combine(UserDataPathProvider.SavesDir, "history")), NativeBattles: nativeBattles));
-        var characters = SaveManager.Instance.Progress.CharacterStats.Select(pair => new HistoricalCharacterStatistics(
-            pair.Key.Entry, pair.Value.TotalWins, pair.Value.TotalLosses, pair.Value.CurrentWinStreak, pair.Value.BestWinStreak)).ToArray();
+        var characters = SaveManager.Instance.Progress.CharacterStats.Select(pair =>
+        {
+            CharacterModeStats standard = pair.Value.StandardStats;
+            return new HistoricalCharacterStatistics(
+                pair.Key.Entry, standard.TotalWins, standard.TotalLosses, standard.CurrentWinStreak, standard.BestWinStreak);
+        }).ToArray();
         instance.Enqueue(new("history", run, History: new(profile, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), characters)));
     }
     internal static void Battle(ICombatState? state)

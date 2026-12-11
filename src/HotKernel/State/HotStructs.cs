@@ -240,10 +240,10 @@ internal struct HotFoolState
     public const ushort ArrowValidMask = ArrowStatusMask | (ArrowEnemyMask << ArrowEnemyShift);
 
     public HotUShort32 Arrows;              // 64 B (0..64)  low 4b=Status, b4=0 (retired), b5..9=ImpaledEnemySlot+1
-    public HotByte3 MelodyStarted;          // 3 B  (64..67) Wah/Cho/Ki plays started this turn (0.114.0 MelodyCmd.PlayedThisTurn)
+    public HotByte3 MelodyStarted;          // 3 B  (64..67) Wah/Cho/Ki plays started since the latest melody reset
     public HotByte3 MelodyFinished;         // 3 B  (67..70) Wah/Cho/Ki plays finished this turn (history/stamp parity)
     public byte MelodyCardsFinished;        // 1 B  (70)     Melody cards finished this turn (history/heuristic parity)
     public byte Pad0;                       // 1 B  (71)
     public HotUShort3 FirstPlayCardUid;     // 6 B  (72..78) First Wah/Cho/Ki CardUid this turn (MelodyCmd.IsFirstPlayThisTurn)
-    public ushort Pad1;                     // 2 B  (78..80)
+    public ushort MelodyResets;             // 2 B  (78..80) Melody resets this turn
 }

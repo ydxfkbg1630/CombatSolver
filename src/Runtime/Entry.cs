@@ -17,7 +17,7 @@ namespace CombatSolver;
 [ModInitializer(nameof(Initialize))]
 public static class Entry
 {
-    public const string ModId = "CombatSolver";
+    public const string ModId = "CombatSolverSpireCompat";
 
     public static CombatSolverLog Logger { get; private set; } = null!;
     public static bool Enabled { get; private set; } = true;

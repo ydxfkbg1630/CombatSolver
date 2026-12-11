@@ -637,6 +637,7 @@ internal static partial class HotCombatEngine
             if (cardDef.CardId == HotCustomCardId.BrightestFlame && curPlayIdx >= 0)
                 s.BrightestFlameMaxHpSpent += GetNamedVarInt(in s.Cards[curPlayIdx], cardDef, "MaxHp", 2);
 
+            byte firstMelodyMask = 0;
             if (cardDef.MelodyTagMask != 0)
             {
                 if (playCardUid == 0)
@@ -649,11 +650,21 @@ internal static partial class HotCombatEngine
                     if ((cardDef.MelodyTagMask & (1 << m)) != 0)
                     {
                         if (s.Fool.MelodyStarted[m] == 0)
+                        {
                             s.Fool.FirstPlayCardUid[m] = playCardUid;
-                        s.Fool.MelodyStarted[m]++;
+                            firstMelodyMask |= (byte)(1 << m);
+                        }
+                        if (s.Fool.MelodyStarted[m] < byte.MaxValue)
+                            s.Fool.MelodyStarted[m]++;
                     }
                 }
             }
+
+            // Native hooks read the melody state at this play's start. A nested autoplay may
+            // complete another set or clear all melodies before these hooks run.
+            int melodyCompletion = rules.RulesSnapshot.UsesMelodyCompletionSets && HotFoolTarot.CountMelodies(in s) == 3
+                ? s.Fool.MelodyResets + 1
+                : 0;
 
             // Card-level BeforeCardPlayed (Stomp cost reduction when Attack played)
             if (cardDef.Type == CardType.Attack && (s.ActiveHookMask & (ulong)HotHookMask.BeforeCardPlayed) != 0)
@@ -812,6 +823,8 @@ internal static partial class HotCombatEngine
                     CardIdx = afterPlayIdx,
                     CardUid = playCardUid,
                     CardDefId = cardDefId,
+                    MelodyCompletion = melodyCompletion,
+                    FirstMelodyMask = firstMelodyMask,
                     EnergySpent = energyValue,
                     StarsSpent = starsSpent,
                     PlayIndex = playIndex,
